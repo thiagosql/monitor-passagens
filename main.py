@@ -18,6 +18,7 @@ import sys
 from datetime import date
 
 import buscador
+import desejos
 import historico
 import notificador
 
@@ -79,6 +80,16 @@ def validar_config(cfg):
         except ValueError as erro:
             problemas.append(str(erro))
 
+    bloco = cfg.get("desejos")
+    if bloco is not None:
+        if not isinstance(bloco, dict):
+            problemas.append("desejos precisa ser um bloco { ... }")
+        elif bloco.get("ativo"):
+            if not str(bloco.get("url", "")).startswith("https://"):
+                problemas.append("desejos.url precisa ser o endereço https do desejos.js do site")
+            if not isinstance(bloco.get("preco_maximo", 0), (int, float)) or bloco.get("preco_maximo", 0) < 0:
+                problemas.append("desejos.preco_maximo precisa ser 0 (só acompanhar) ou um valor positivo")
+
     return problemas
 
 
@@ -112,8 +123,9 @@ def processar_destino(cfg, destino, janela):
     resultado = {"codigo": codigo, "limite": limite, "viagens": [], "cobertura": {"blocos": 0, "vazios": 0},
                  "menor_calendario": None, "erro": None, "bloqueado": False}
 
-    log.info("== %s (%s - %s) | limite %s ==", codigo, destino["cidade"], destino["uf"],
-             notificador.formatar_reais(limite))
+    log.info("== %s (%s - %s) | limite %s%s ==", codigo, destino["cidade"], destino["uf"],
+             notificador.formatar_reais(limite) if limite else "nenhum",
+             " | da lista de desejos" if destino.get("origem") == "desejos" else "")
 
     try:
         combinacoes, cobertura = buscador.varrer_destino(
@@ -123,6 +135,12 @@ def processar_destino(cfg, destino, janela):
         resultado["cobertura"] = cobertura
         if combinacoes:
             resultado["menor_calendario"] = combinacoes[0]["preco"]
+            resultado["melhor_calendario"] = combinacoes[0]
+
+        if not limite:
+            log.info("  Só acompanhando o preço (sem limite de alerta): menor no calendário %s",
+                     notificador.formatar_reais(combinacoes[0]["preco"]) if combinacoes else "sem dados")
+            return resultado
 
         candidatas = [c for c in combinacoes if c["preco"] <= limite]
         if not candidatas:
@@ -164,6 +182,25 @@ def verificacao_valida(resultado):
         return False
     com_dados = cobertura["blocos"] - cobertura["vazios"]
     return com_dados / cobertura["blocos"] >= COBERTURA_MINIMA_DESTINO
+
+
+def guardar_preco(cfg, resultado, hist):
+    """Guarda no histórico o menor preço encontrado: o confirmado, se houver; senão, o do calendário."""
+    if resultado["erro"]:
+        return
+    origens = cfg["origem"]["aeroportos"]
+    origem_texto = origens[0] if len(origens) == 1 else cfg["origem"]["cidade"]
+    if resultado["viagens"]:
+        v = resultado["viagens"][0]
+        historico.registrar_preco(hist, resultado["codigo"], v["preco"], v["ida"], v["volta"], v["link"], True)
+    elif resultado.get("melhor_calendario"):
+        c = resultado["melhor_calendario"]
+        link = buscador.montar_link(origem_texto, resultado["codigo"], c["ida"], c["volta"], cfg["moeda"], cfg["pais"])
+        historico.registrar_preco(hist, resultado["codigo"], c["preco"], c["ida"], c["volta"], link, False)
+
+
+def validar_aeroporto(codigo):
+    buscador._aeroportos([codigo])
 
 
 def alertar_se_necessario(cfg, destino, resultado, hist, simular):
@@ -222,13 +259,19 @@ def main(argv=None):
                 "Problemas no config.json:\n- " + "\n- ".join(problemas)))
         return 2
 
-    ativos = {d["iata"]: d for d in cfg["destinos"] if d.get("ativo", True)}
-
     # 2. Histórico
     hist = historico.carregar()
+
+    # 3. Destinos da lista de desejos do site entram na fila junto com os do config.json
+    dos_desejos, veio_do_site = desejos.carregar(cfg, hist.get("desejos"), validar_aeroporto)
+    if veio_do_site:
+        hist["desejos"] = dos_desejos
+    cfg["destinos"] = cfg["destinos"] + dos_desejos
+
+    ativos = {d["iata"]: d for d in cfg["destinos"] if d.get("ativo", True)}
     historico.limpar(hist, {d["iata"] for d in cfg["destinos"]}, cfg["alertas"]["manter_historico_dias"])
 
-    # 3. Escolhe os destinos desta execução
+    # 4. Escolhe os destinos desta execução
     if args.destinos:
         fila = [c.upper() for c in args.destinos if c.upper() in ativos]
         if not fila:
@@ -244,7 +287,7 @@ def main(argv=None):
              else f"até {cfg['max_escalas_por_trecho']} escala(s) por trecho",
              " | MODO SIMULAÇÃO" if args.simular else "")
 
-    # 4. Busca e alertas, destino por destino
+    # 5. Busca e alertas, destino por destino
     buscador.reiniciar_detector_de_bloqueio()
     resultados, alertas_enviados, bloqueado = [], 0, False
     for codigo in fila:
@@ -258,10 +301,11 @@ def main(argv=None):
             break
         if verificacao_valida(resultado):
             historico.registrar_verificacao(hist, codigo)
+        guardar_preco(cfg, resultado, hist)
         if alertar_se_necessario(cfg, destino, resultado, hist, args.simular):
             alertas_enviados += 1
 
-    # 5. Saúde do monitor: algum destino ficou tempo demais sem verificação?
+    # 6. Saúde do monitor: algum destino ficou tempo demais sem verificação?
     horas = cfg["alertas"]["avisar_sem_verificacao_horas"]
     atrasados = historico.destinos_atrasados(hist, list(ativos), horas)
     aviso_enviado = False
@@ -274,11 +318,11 @@ def main(argv=None):
             if aviso_enviado:
                 historico.registrar_aviso_falha(hist)
 
-    # 6. Salva o histórico (só fora da simulação)
+    # 7. Salva o histórico (só fora da simulação)
     if not args.simular:
         historico.salvar(hist)
 
-    # 7. Resumo
+    # 8. Resumo
     log.info("===== RESUMO =====")
     for r in resultados:
         if r["bloqueado"]:
@@ -290,7 +334,8 @@ def main(argv=None):
         menor = notificador.formatar_reais(r["menor_calendario"]) if r["menor_calendario"] else "-"
         cob = r["cobertura"]
         log.info("  %s: menor no calendário %s | limite %s | blocos com dados %d/%d | %s", r["codigo"], menor,
-                 notificador.formatar_reais(r["limite"]), cob["blocos"] - cob["vazios"], cob["blocos"], situacao)
+                 notificador.formatar_reais(r["limite"]) if r["limite"] else "só acompanhando",
+                 cob["blocos"] - cob["vazios"], cob["blocos"], situacao)
     log.info("Alertas enviados: %d | bloqueio detectado: %s | destinos atrasados (> %d h): %s",
              alertas_enviados, "sim" if bloqueado else "não", horas, ", ".join(atrasados) or "nenhum")
 

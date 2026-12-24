@@ -28,6 +28,13 @@
   "candidatos_por_destino": 3,
   "pausa_entre_buscas_segundos": 4,
   "destinos_por_execucao": 12,
+  "desejos": {
+    "ativo": true,
+    "url": "https://raw.githubusercontent.com/thiagosql/thigastrip/main/dados/desejos.js",
+    "url_aeroportos": "https://raw.githubusercontent.com/thiagosql/thigastrip/main/geo/aeroportos.js",
+    "preco_maximo": 0,
+    "maximo_destinos": 8
+  },
   "alertas": {
     "queda_minima_percentual": 10,
     "repetir_apos_dias": 7,

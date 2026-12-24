@@ -12,7 +12,14 @@ O arquivo guarda três coisas:
    Serve para montar a fila (quem está há mais tempo sem verificar vai primeiro)
    e para avisar se algum destino ficar muito tempo sem ser verificado.
 
-3. "criado_em" e "ultimo_aviso_falha": controle interno dos avisos de problema.
+3. "precos": o menor preço encontrado na última verificação de cada destino (ida e volta,
+   datas, link e se foi confirmado na busca completa). O site Thigas Trip lê isso para mostrar
+   o preço na lista de desejos.
+
+4. "desejos": a última lista de destinos que veio da lista de desejos do site. Serve de reserva
+   quando o site não responde.
+
+5. "criado_em" e "ultimo_aviso_falha": controle interno dos avisos de problema.
 
 Registros antigos (ou de destinos que saíram do config.json) são apagados,
 então o arquivo tem no máximo dois registros por destino.
@@ -26,7 +33,7 @@ from datetime import date, datetime, timedelta, timezone
 log = logging.getLogger(__name__)
 
 ARQUIVO_PADRAO = "historico.json"
-VERSAO = 2
+VERSAO = 3
 
 
 def agora():
@@ -39,6 +46,8 @@ def _novo():
         "criado_em": agora().isoformat(),
         "destinos": {},
         "verificacoes": {},
+        "precos": {},
+        "desejos": [],
         "ultimo_aviso_falha": None,
     }
 
@@ -48,6 +57,8 @@ def _completar(dados):
     dados.setdefault("criado_em", agora().isoformat())
     dados.setdefault("destinos", {})
     dados.setdefault("verificacoes", {})
+    dados.setdefault("precos", {})
+    dados.setdefault("desejos", [])
     dados.setdefault("ultimo_aviso_falha", None)
     dados["versao"] = VERSAO
     return dados
@@ -111,9 +122,10 @@ def limpar(historico, destinos_validos, manter_dias, hoje=None):
         if codigo not in destinos_validos or dias is None or dias > manter_dias:
             del historico["destinos"][codigo]
             removidos.append(codigo)
-    for codigo in list(historico["verificacoes"]):
-        if codigo not in destinos_validos:
-            del historico["verificacoes"][codigo]
+    for chave in ("verificacoes", "precos"):
+        for codigo in list(historico[chave]):
+            if codigo not in destinos_validos:
+                del historico[chave][codigo]
     if removidos:
         log.info("Histórico: removidos alertas antigos de %s", ", ".join(removidos))
     return removidos
@@ -155,6 +167,18 @@ def registrar_alerta(historico, codigo, viagens, tipo, hoje=None):
             {"ida": v["ida"].isoformat(), "volta": v["volta"].isoformat(), "preco": v["preco"]}
             for v in viagens
         ],
+    }
+
+
+def registrar_preco(historico, codigo, preco, ida, volta, link, confirmado, quando=None):
+    """Guarda o menor preço da última verificação do destino (o site mostra na lista de desejos)."""
+    historico["precos"][codigo] = {
+        "preco": round(float(preco), 2),
+        "ida": ida.isoformat() if hasattr(ida, "isoformat") else str(ida),
+        "volta": volta.isoformat() if hasattr(volta, "isoformat") else str(volta),
+        "link": link,
+        "confirmado": bool(confirmado),
+        "verificado": (quando or agora()).isoformat(),
     }
 
 

@@ -32,6 +32,7 @@ Se algum destino ficar mais de `avisar_sem_verificacao_horas` horas sem verifica
 | `buscador.py` | Consulta o Google Flights (varredura, confirmação, novas tentativas, detecção de bloqueio) |
 | `historico.py` | Lê e grava o `historico.json`: alertas enviados, verificações e limpeza |
 | `notificador.py` | Monta e envia as mensagens do Telegram |
+| `desejos.py` | Traz os destinos da lista de desejos do site Thigas Trip para a fila |
 | `config.json` | Todos os parâmetros ajustáveis |
 | `historico.json` | Estado do monitor. **Mantido pelo robô: não edite à mão** |
 | `teste_busca.py` | Ferramenta de teste manual: mostra preços de qualquer destino |
@@ -75,6 +76,37 @@ Os outros continuam usando o `preco_maximo` geral.
 bloqueio, o que vier primeiro. O GitHub descarta boa parte dos agendamentos, então vale deixar o
 teto igual ao número de destinos: uma execução que pega um IP "bom" adianta a fila toda, e uma
 bloqueada para em poucos minutos. Cada destino leva cerca de 2 minutos; o limite do job é de 45.
+
+## Destinos da lista de desejos (site Thigas Trip)
+
+O monitor também acompanha os destinos da lista de desejos do site
+(github.com/thiagosql/thigastrip). A cada execução ele lê `dados/desejos.js` e a tabela
+`geo/aeroportos.js` direto do GitHub, descobre o aeroporto de cada achado e coloca esses
+aeroportos na fila, junto com os do `config.json`.
+
+- O aeroporto vem do campo "aeroporto" do achado; se estiver vazio, da cidade, do estado
+  (Brasil) ou do país, pela tabela do site. Barreirinhas, por exemplo, usa SLZ.
+- Achados marcados como "Já fiz" e os exemplos ficam de fora.
+- Sem limite de preço, o destino só tem o preço acompanhado: nada chega no Telegram.
+  Com "Avisar no Telegram abaixo de" preenchido no painel (campo `precoMaximo`), ele alerta
+  como qualquer destino, com a linha "Da sua lista de desejos no Thigas Trip".
+- Se o aeroporto já estiver no `config.json`, vale o que está no `config.json`.
+- O menor preço de cada destino verificado (de todos, não só dos desejos) fica no
+  `historico.json`, na chave `precos`. O site lê esse arquivo e mostra o preço no quadro do destino.
+- Se o site não responder, o monitor usa a última lista que deu certo.
+
+Bloco no `config.json`:
+
+    "desejos": {
+      "ativo": true,
+      "url": "https://raw.githubusercontent.com/thiagosql/thigastrip/main/dados/desejos.js",
+      "url_aeroportos": "https://raw.githubusercontent.com/thiagosql/thigastrip/main/geo/aeroportos.js",
+      "preco_maximo": 0,
+      "maximo_destinos": 8
+    }
+
+`preco_maximo` 0 quer dizer "só acompanhar". `maximo_destinos` limita quantos destinos da lista
+entram na fila (os com mais achados primeiro). Para desligar, troque `"ativo": true` por `false`.
 
 ## Rodar manualmente
 

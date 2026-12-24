@@ -104,6 +104,8 @@ def formatar_alerta(destino, origem, viagens, tipo, preco_limite, preco_anterior
         f"Destino: {destino['cidade']} - {destino['uf']}",
         f"Origem: {origem['cidade']} - {origem['uf']}",
     ]
+    if destino.get("origem") == "desejos":
+        linhas.append("Da sua lista de desejos no Thigas Trip")
     if tipo == "queda" and preco_anterior:
         linhas.append(f"Último alerta: {formatar_reais(preco_anterior)}")
 
