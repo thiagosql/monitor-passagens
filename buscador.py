@@ -1,10 +1,15 @@
-"""Consulta de preços no Google Flights usando a biblioteca fli.
+"""Consulta de preços no Google Flights usando a biblioteca fli (versão 0.11).
 
-A busca acontece em duas fases:
-1. Varredura: o calendário de preços do Google devolve o menor preço de ida e volta
-   para cada data de ida, com uma duração fixa. É rápido, mas o valor é indicativo.
-2. Confirmação: para as datas mais baratas, fazemos a busca completa, que traz
-   o preço real do momento, a companhia, os voos e as escalas.
+Desde 2026 o Google fechou o "calendário de preços" que a biblioteca usava (ele passou a exigir
+uma assinatura que só o JavaScript da página gera, e sem ela respondia vazio). A fli 0.11 lê a
+própria página de busca do Google Flights, que continua aberta, mas cada data custa uma página.
+
+Por isso a busca acontece assim:
+1. Varredura por amostra: para algumas datas de ida (uma a cada `passo_datas_dias` dias, com o
+   ponto de partida mudando a cada execução) e para cada duração, uma página traz o menor preço
+   de ida e volta daquela combinação.
+2. Confirmação: para as combinações mais baratas, a busca completa traz a companhia, os voos e as
+   escalas, que vão para o alerta.
 """
 
 import calendar
@@ -32,9 +37,6 @@ log = logging.getLogger(__name__)
 # vazio a essas rajadas. Com 1 worker, tudo vira sequencial: um pouco mais lento, bem mais estável.
 configure_concurrency(1)
 
-# O calendário do Google aceita no máximo 61 dias por consulta.
-DIAS_POR_BLOCO = 61
-
 # Uma resposta vazia pode ser "não há voos" ou uma falha momentânea do Google.
 # Repetimos algumas vezes, com espera crescente, antes de aceitar o vazio como real.
 # As esperas crescem a cada tentativa: 5 s, 10 s, 15 s.
@@ -57,6 +59,11 @@ NOMES_COMPANHIAS = {
 VAZIOS_SEGUIDOS_PARA_BLOQUEIO = 3
 _vazios_seguidos = 0
 
+# Na varredura, cada data é uma página. A fli já tenta de novo por conta própria (até 9 pedidos
+# por página), então várias páginas seguidas sem resposta significam bloqueio do IP.
+FALHAS_SEGUIDAS_PARA_BLOQUEIO = 6
+_falhas_seguidas = 0
+
 
 class ErroBusca(Exception):
     """Falha ao consultar o Google Flights (rede, bloqueio ou resposta inesperada)."""
@@ -67,8 +74,9 @@ class BloqueioDetectado(ErroBusca):
 
 
 def reiniciar_detector_de_bloqueio():
-    global _vazios_seguidos
+    global _vazios_seguidos, _falhas_seguidas
     _vazios_seguidos = 0
+    _falhas_seguidas = 0
 
 
 # ----------------------------------------------------------------------------
@@ -125,7 +133,7 @@ def _descrever_trecho(resultado):
     }
 
 
-def _com_retentativas(consulta, descricao):
+def _com_retentativas(consulta, descricao, tentativas=TENTATIVAS):
     """Executa consulta() até ela devolver algo não vazio ou acabarem as tentativas.
 
     - Resposta vazia em todas as tentativas: retorna o vazio (pode ser falta real de voos).
@@ -134,7 +142,7 @@ def _com_retentativas(consulta, descricao):
     global _vazios_seguidos
     ultimo_erro = None
     resultado = None
-    for tentativa in range(1, TENTATIVAS + 1):
+    for tentativa in range(1, tentativas + 1):
         try:
             resultado = consulta()
             ultimo_erro = None
@@ -148,7 +156,7 @@ def _com_retentativas(consulta, descricao):
             _vazios_seguidos = 0
             return resultado
 
-        if tentativa < TENTATIVAS:
+        if tentativa < tentativas:
             espera = ESPERA_BASE_SEGUNDOS * tentativa
             motivo = f"erro {type(ultimo_erro).__name__}" if ultimo_erro else "resposta vazia"
             log.warning("    %s: %s na tentativa %d, repetindo em %d s", descricao, motivo, tentativa, espera)
@@ -156,7 +164,7 @@ def _com_retentativas(consulta, descricao):
 
     if ultimo_erro:
         raise ErroBusca(f"{descricao}: {type(ultimo_erro).__name__}: {ultimo_erro}") from ultimo_erro
-    log.warning("    %s: vazio após %d tentativas", descricao, TENTATIVAS)
+    log.warning("    %s: vazio após %d tentativas", descricao, tentativas)
     _vazios_seguidos += 1
     if _vazios_seguidos >= VAZIOS_SEGUIDOS_PARA_BLOQUEIO:
         raise BloqueioDetectado(f"{_vazios_seguidos} consultas seguidas vazias (última: {descricao})")
@@ -183,81 +191,89 @@ def montar_link(origem_texto, destino_iata, ida, volta, moeda="BRL", pais="BR"):
 
 
 # ----------------------------------------------------------------------------
-# Fase 1: varredura do calendário
+# Fase 1: varredura por amostra de datas
 # ----------------------------------------------------------------------------
 
-def _blocos(inicio, fim):
-    """Divide o período [inicio, fim] em blocos de até DIAS_POR_BLOCO dias."""
-    atual = inicio
+def datas_de_ida(inicio, fim, passo, deslocamento=0):
+    """Datas de ida entre inicio e fim, uma a cada `passo` dias, começando `deslocamento` dias depois do início.
+
+    Mudando o deslocamento a cada execução, os dias da semana testados vão variando
+    e, ao longo de algumas execuções, todas as datas da janela são cobertas.
+    """
+    passo = max(1, int(passo))
+    datas = []
+    atual = inicio + timedelta(days=deslocamento % passo)
     while atual <= fim:
-        final_bloco = min(atual + timedelta(days=DIAS_POR_BLOCO - 1), fim)
-        yield atual, final_bloco
-        atual = final_bloco + timedelta(days=1)
+        datas.append(atual)
+        atual += timedelta(days=passo)
+    return datas
 
 
-def varrer_calendario(origens, destino, duracao, inicio, fim, pausa=2, moeda="BRL", pais="BR", max_escalas=None):
-    """Menor preço de ida e volta para cada data de ida entre inicio e fim.
+def preco_da_data(origens, destino, ida, duracao, moeda="BRL", pais="BR", max_escalas=None):
+    """Menor preço de ida e volta saindo em `ida` e voltando `duracao` dias depois.
 
-    Retorna (combinacoes, blocos_consultados, blocos_vazios).
-    combinacoes é uma lista de dicionários {"ida", "volta", "duracao", "preco"}, ordenada por preço.
+    Custa uma página do Google Flights. Retorna o preço, ou None quando não há voos nessa combinação.
+    Levanta ErroBusca se a página não carregar, e BloqueioDetectado depois de várias falhas seguidas.
     """
-    combinacoes = []
-    blocos_consultados = blocos_vazios = 0
-
-    for comeco_bloco, fim_bloco in _blocos(inicio, fim):
-        segmentos, tipo = build_date_search_segments(
-            origin=_aeroportos(origens),
-            destination=_aeroportos([destino]),
-            start_date=comeco_bloco.isoformat(),
-            trip_duration=duracao,
-            is_round_trip=True,
-        )
-        filtros = DateSearchFilters(
-            trip_type=tipo,
-            passenger_info=PassengerInfo(adults=1),
-            flight_segments=segmentos,
-            stops=escalas_para_filtro(max_escalas),
-            seat_type=SeatType.ECONOMY,
-            from_date=comeco_bloco.isoformat(),
-            to_date=fim_bloco.isoformat(),
-            duration=duracao,
-        )
-        descricao = f"{destino} {duracao}d {comeco_bloco:%d/%m}-{fim_bloco:%d/%m}"
-        resultados = _com_retentativas(
-            lambda: SearchDates().search(filtros, currency=moeda, country=pais), descricao
-        )
-        blocos_consultados += 1
-        if not resultados:
-            blocos_vazios += 1
-
-        for item in resultados or []:
-            if len(item.date) != 2 or item.price is None or item.price <= 0:
-                continue  # descarta respostas incompletas em vez de inventar valores
-            ida, volta = item.date[0].date(), item.date[1].date()
-            combinacoes.append({"ida": ida, "volta": volta, "duracao": (volta - ida).days, "preco": float(item.price)})
-
-        time.sleep(pausa)  # espaçar as requisições reduz as respostas vazias do Google
-
-    combinacoes.sort(key=lambda c: c["preco"])
-    return combinacoes, blocos_consultados, blocos_vazios
+    global _falhas_seguidas
+    segmentos, tipo = build_date_search_segments(
+        origin=_aeroportos(origens),
+        destination=_aeroportos([destino]),
+        start_date=ida.isoformat(),
+        trip_duration=duracao,
+        is_round_trip=True,
+    )
+    filtros = DateSearchFilters(
+        trip_type=tipo,
+        passenger_info=PassengerInfo(adults=1),
+        flight_segments=segmentos,
+        stops=escalas_para_filtro(max_escalas),
+        seat_type=SeatType.ECONOMY,
+        from_date=ida.isoformat(),
+        to_date=ida.isoformat(),
+        duration=duracao,
+    )
+    try:
+        resultados = SearchDates().search(filtros, currency=moeda, country=pais)
+    except Exception as erro:  # a fli já tentou de novo; aqui a página realmente não veio
+        _falhas_seguidas += 1
+        descricao = f"{destino} {ida:%d/%m} +{duracao}d"
+        if _falhas_seguidas >= FALHAS_SEGUIDAS_PARA_BLOQUEIO:
+            raise BloqueioDetectado(f"{_falhas_seguidas} páginas seguidas sem resposta (última: {descricao})") from erro
+        raise ErroBusca(f"{descricao}: {type(erro).__name__}: {erro}") from erro
+    _falhas_seguidas = 0
+    precos = [r.price for r in resultados or [] if r.price and r.price > 0]
+    return min(precos) if precos else None
 
 
-def varrer_destino(origens, destino, duracoes, inicio, fim, pausa=2, moeda="BRL", pais="BR", max_escalas=None):
-    """Roda a varredura para todas as durações e junta tudo, do mais barato ao mais caro.
+def varrer_destino(origens, destino, duracoes, inicio, fim, pausa=1, moeda="BRL", pais="BR", max_escalas=None,
+                   passo=7, deslocamento=0):
+    """Menor preço de ida e volta para cada data de ida da amostra e cada duração.
 
-    Retorna (combinacoes, cobertura). cobertura = {"blocos": total, "vazios": quantos vieram vazios}.
+    Retorna (combinacoes, cobertura). combinacoes é uma lista de {"ida", "volta", "duracao", "preco"},
+    do mais barato ao mais caro. cobertura = {"blocos": páginas pedidas, "vazios": páginas que não carregaram}.
     """
+    datas = datas_de_ida(inicio, fim, passo, deslocamento)
     todas = []
     cobertura = {"blocos": 0, "vazios": 0}
     for duracao in duracoes:
-        encontradas, consultados, vazios = varrer_calendario(
-            origens, destino, duracao, inicio, fim, pausa, moeda, pais, max_escalas
-        )
-        log.info("  %s, %d dias: %d datas com preço (%d de %d blocos vazios)",
-                 destino, duracao, len(encontradas), vazios, consultados)
-        todas.extend(encontradas)
-        cobertura["blocos"] += consultados
-        cobertura["vazios"] += vazios
+        com_preco = 0
+        for ida in datas:
+            cobertura["blocos"] += 1
+            try:
+                preco = preco_da_data(origens, destino, ida, duracao, moeda, pais, max_escalas)
+            except BloqueioDetectado:
+                raise
+            except ErroBusca as erro:
+                cobertura["vazios"] += 1
+                log.warning("    %s", erro)
+                preco = None
+            if preco:
+                com_preco += 1
+                volta = ida + timedelta(days=duracao)
+                todas.append({"ida": ida, "volta": volta, "duracao": duracao, "preco": float(preco)})
+            time.sleep(pausa)  # espaçar as páginas reduz os bloqueios
+        log.info("  %s, %d dias: %d de %d datas com preço", destino, duracao, com_preco, len(datas))
     todas.sort(key=lambda c: c["preco"])
     return todas, cobertura
 
@@ -287,7 +303,7 @@ def confirmar_viagem(origens, destino, ida, volta, origem_texto, moeda="BRL", pa
     # top_n=3: expande as 3 idas mais baratas para buscar as voltas de cada uma.
     descricao = f"voos {destino} {ida:%d/%m}-{volta:%d/%m}"
     resultados = _com_retentativas(
-        lambda: SearchFlights().search(filtros, top_n=3, currency=moeda, country=pais), descricao
+        lambda: SearchFlights().search(filtros, top_n=3, currency=moeda, country=pais), descricao, tentativas=2
     )
 
     opcoes = []

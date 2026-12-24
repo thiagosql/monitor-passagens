@@ -52,20 +52,21 @@ def main():
 
         try:
             combinacoes, cobertura = buscador.varrer_destino(
-                origens, codigo, duracoes, inicio, fim, pausa=pausa, moeda=cfg["moeda"], pais=cfg["pais"],
+                origens, codigo, duracoes, inicio, fim, pausa=cfg.get("pausa_entre_datas_segundos", 1),
+                moeda=cfg["moeda"], pais=cfg["pais"], passo=cfg.get("passo_datas_dias", 7),
             )
         except buscador.ErroBusca as erro:
             logging.error("Falha na varredura: %s", erro)
             resumo.append((codigo, None, "erro na varredura"))
             continue
 
-        print(f"\nCobertura do calendário: {cobertura['blocos'] - cobertura['vazios']} de {cobertura['blocos']} blocos com dados")
+        print(f"\nPáginas carregadas: {cobertura['blocos'] - cobertura['vazios']} de {cobertura['blocos']}")
         if not combinacoes:
             print("Nenhuma data com preço encontrada.")
-            resumo.append((codigo, None, "sem datas no calendário"))
+            resumo.append((codigo, None, "nenhuma data com preço"))
             continue
 
-        print(f"Calendário: {len(combinacoes)} combinações. As 5 mais baratas:")
+        print(f"Varredura: {len(combinacoes)} combinações. As 5 mais baratas:")
         for c in combinacoes[:5]:
             print(f"  {c['ida']:%d/%m/%Y} → {c['volta']:%d/%m/%Y} ({c['duracao']} dias): {formatar_reais(c['preco'])}")
 
@@ -85,7 +86,7 @@ def main():
         for viagem in viagens:
             ida, volta = viagem["trecho_ida"], viagem["trecho_volta"]
             print(f"\n  {viagem['ida']:%d/%m/%Y} → {viagem['volta']:%d/%m/%Y} ({viagem['duracao']} dias)")
-            print(f"    Calendário: {formatar_reais(viagem['preco_calendario'])}"
+            print(f"    Varredura: {formatar_reais(viagem['preco_calendario'])}"
                   f" | Busca completa: {formatar_reais(viagem['preco'])}"
                   f" | 'A partir de' da ida: {formatar_reais(viagem['preco_ida_a_partir_de'] or 0)}")
             print(f"    Ida:   {ida['companhia']} {', '.join(ida['voos'])} | {ida['escalas']} escala(s)"

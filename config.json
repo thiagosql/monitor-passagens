@@ -27,6 +27,9 @@
   "pais": "BR",
   "candidatos_por_destino": 3,
   "pausa_entre_buscas_segundos": 4,
+  "passo_datas_dias": 7,
+  "pausa_entre_datas_segundos": 1,
+  "minutos_maximos_por_execucao": 35,
   "destinos_por_execucao": 12,
   "desejos": {
     "ativo": true,

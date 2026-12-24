@@ -15,7 +15,8 @@ import argparse
 import json
 import logging
 import sys
-from datetime import date
+import time
+from datetime import date, datetime, timezone
 
 import buscador
 import desejos
@@ -54,6 +55,14 @@ def validar_config(cfg):
         problemas.append("preco_maximo precisa ser positivo")
     if not isinstance(cfg["destinos_por_execucao"], int) or cfg["destinos_por_execucao"] < 1:
         problemas.append("destinos_por_execucao precisa ser um inteiro >= 1")
+    passo = cfg.get("passo_datas_dias", 7)
+    if not isinstance(passo, int) or not 1 <= passo <= 30:
+        problemas.append("passo_datas_dias precisa ser um inteiro entre 1 e 30")
+    if not isinstance(cfg.get("pausa_entre_datas_segundos", 1), (int, float)) or cfg.get("pausa_entre_datas_segundos", 1) < 0:
+        problemas.append("pausa_entre_datas_segundos precisa ser 0 ou mais")
+    minutos = cfg.get("minutos_maximos_por_execucao", 35)
+    if not isinstance(minutos, (int, float)) or not 5 <= minutos <= 40:
+        problemas.append("minutos_maximos_por_execucao precisa estar entre 5 e 40 (o job do GitHub para em 45)")
     escalas = cfg.get("max_escalas_por_trecho")
     if escalas is not None and (not isinstance(escalas, int) or escalas < 0):
         problemas.append("max_escalas_por_trecho precisa ser null ou um inteiro >= 0")
@@ -108,6 +117,12 @@ def escalas_dentro_do_limite(viagem, max_escalas):
 # Processamento de um destino
 # ----------------------------------------------------------------------------
 
+def deslocamento_da_execucao(passo, agora=None):
+    """Muda a cada hora: assim cada execução testa outros dias da semana como data de ida."""
+    agora = agora or datetime.now(timezone.utc)
+    return int(agora.timestamp() // 3600) % max(1, passo)
+
+
 def processar_destino(cfg, destino, janela):
     """Busca, filtra e confirma as oportunidades de um destino.
 
@@ -128,9 +143,11 @@ def processar_destino(cfg, destino, janela):
              " | da lista de desejos" if destino.get("origem") == "desejos" else "")
 
     try:
+        passo = cfg.get("passo_datas_dias", 7)
         combinacoes, cobertura = buscador.varrer_destino(
-            origens, codigo, duracoes, *janela, pausa=pausa, moeda=cfg["moeda"], pais=cfg["pais"],
-            max_escalas=max_escalas,
+            origens, codigo, duracoes, *janela, pausa=cfg.get("pausa_entre_datas_segundos", 1),
+            moeda=cfg["moeda"], pais=cfg["pais"], max_escalas=max_escalas,
+            passo=passo, deslocamento=deslocamento_da_execucao(passo),
         )
         resultado["cobertura"] = cobertura
         if combinacoes:
@@ -138,17 +155,17 @@ def processar_destino(cfg, destino, janela):
             resultado["melhor_calendario"] = combinacoes[0]
 
         if not limite:
-            log.info("  Só acompanhando o preço (sem limite de alerta): menor no calendário %s",
+            log.info("  Só acompanhando o preço (sem limite de alerta): menor encontrado %s",
                      notificador.formatar_reais(combinacoes[0]["preco"]) if combinacoes else "sem dados")
             return resultado
 
         candidatas = [c for c in combinacoes if c["preco"] <= limite]
         if not candidatas:
             menor = notificador.formatar_reais(combinacoes[0]["preco"]) if combinacoes else "sem dados"
-            log.info("  Nenhuma data dentro do limite (menor preço no calendário: %s)", menor)
+            log.info("  Nenhuma data dentro do limite (menor preço encontrado: %s)", menor)
             return resultado
 
-        log.info("  %d combinações dentro do limite no calendário, confirmando as melhores", len(candidatas))
+        log.info("  %d combinações dentro do limite, confirmando as melhores", len(candidatas))
         quantidade = cfg["candidatos_por_destino"]
         viagens, tentadas = buscador.confirmar_melhores(
             origens, codigo, candidatas, quantidade, origem_texto,
@@ -170,7 +187,7 @@ def processar_destino(cfg, destino, janela):
     return resultado
 
 
-# Fração mínima de blocos do calendário com dados para o destino contar como verificado.
+# Fração mínima das páginas pedidas que precisam ter carregado para o destino contar como verificado.
 # Abaixo disso, ele continua no topo da fila e é tentado de novo na próxima execução.
 COBERTURA_MINIMA_DESTINO = 0.75
 
@@ -281,6 +298,8 @@ def main(argv=None):
         fila = historico.ordenar_por_antiguidade(hist, list(ativos))[: cfg["destinos_por_execucao"]]
 
     janela = buscador.janela_de_busca(cfg["meses_a_frente"])
+    comeco = time.monotonic()
+    limite_segundos = cfg.get("minutos_maximos_por_execucao", 35) * 60
     log.info("Monitor iniciado | destinos desta execução: %s | ida entre %s e %s | %s%s",
              ", ".join(fila), janela[0], janela[1],
              "escalas: qualquer" if cfg.get("max_escalas_por_trecho") is None
@@ -291,6 +310,10 @@ def main(argv=None):
     buscador.reiniciar_detector_de_bloqueio()
     resultados, alertas_enviados, bloqueado = [], 0, False
     for codigo in fila:
+        if time.monotonic() - comeco > limite_segundos:
+            log.info("Tempo da execução esgotado (%d min): os destinos restantes ficam para a próxima.",
+                     limite_segundos // 60)
+            break
         destino = ativos[codigo]
         resultado = processar_destino(cfg, destino, janela)
         resultados.append(resultado)
@@ -333,7 +356,7 @@ def main(argv=None):
             situacao = f"{len(r['viagens'])} viagem(ns) dentro do limite"
         menor = notificador.formatar_reais(r["menor_calendario"]) if r["menor_calendario"] else "-"
         cob = r["cobertura"]
-        log.info("  %s: menor no calendário %s | limite %s | blocos com dados %d/%d | %s", r["codigo"], menor,
+        log.info("  %s: menor preço %s | limite %s | páginas carregadas %d/%d | %s", r["codigo"], menor,
                  notificador.formatar_reais(r["limite"]) if r["limite"] else "só acompanhando",
                  cob["blocos"] - cob["vazios"], cob["blocos"], situacao)
     log.info("Alertas enviados: %d | bloqueio detectado: %s | destinos atrasados (> %d h): %s",

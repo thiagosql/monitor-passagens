@@ -11,10 +11,12 @@ Nada roda no seu computador.
 
 1. **Fila:** cada execução pega `destinos_por_execucao` destinos, começando pelos verificados há
    mais tempo. Execuções pequenas evitam que o Google bloqueie o IP da máquina do GitHub.
-2. **Varredura:** o calendário de preços do Google traz o menor preço de cada data de ida, para
-   cada duração (de `duracao_minima_dias` a `duracao_maxima_dias`), nos próximos `meses_a_frente` meses.
-3. **Confirmação:** só as datas abaixo do limite passam pela busca completa, que traz o preço real,
-   a companhia, os voos e as escalas.
+2. **Varredura por amostra:** para uma data de ida a cada `passo_datas_dias` dias, nos próximos
+   `meses_a_frente` meses, e para cada duração (de `duracao_minima_dias` a `duracao_maxima_dias`),
+   uma página do Google Flights traz o menor preço de ida e volta. O dia de partida da amostra muda
+   a cada hora, então em poucas execuções todos os dias da semana são testados.
+3. **Confirmação:** só as datas abaixo do limite passam pela busca completa, que traz a companhia,
+   os voos e as escalas.
 4. **Histórico:** o `historico.json` decide se o alerta é novo, se o preço caiu o suficiente ou se
    já passou o prazo de lembrete. Assim a mesma promoção não chega todo dia.
 5. **Telegram:** uma mensagem por destino, com até `candidatos_por_destino` opções de datas.
@@ -75,7 +77,15 @@ Os outros continuam usando o `preco_maximo` geral.
 `destinos_por_execucao` é um teto: cada execução segue a fila até esse número ou até detectar
 bloqueio, o que vier primeiro. O GitHub descarta boa parte dos agendamentos, então vale deixar o
 teto igual ao número de destinos: uma execução que pega um IP "bom" adianta a fila toda, e uma
-bloqueada para em poucos minutos. Cada destino leva cerca de 2 minutos; o limite do job é de 45.
+bloqueada para em poucos minutos. O limite do job é de 45 minutos: com `minutos_maximos_por_execucao`
+(35), a execução para de começar destinos novos a tempo de salvar o histórico.
+
+**Por que a amostra:** desde 2026 o Google fechou o "calendário de preços" que a biblioteca `fli`
+usava (ele passou a exigir uma assinatura gerada pelo JavaScript da página e, sem ela, respondia
+vazio, o que o monitor entendia como bloqueio). A `fli` 0.11 lê a página de busca, que continua
+aberta, mas cada data custa uma página. Com `passo_datas_dias` 7 e durações de 4 a 7 dias, são
+cerca de 104 páginas por destino. Para cobrir mais datas, diminua o passo (mais lento e mais
+sujeito a bloqueio); para ir mais rápido, aumente. `pausa_entre_datas_segundos` espaça as páginas.
 
 ## Destinos da lista de desejos (site Thigas Trip)
 
