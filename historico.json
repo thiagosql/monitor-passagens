@@ -28,11 +28,11 @@
   "precos": {
     "BEL": {
       "confirmado": false,
-      "ida": "2027-04-23",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+BEL+from+CNF+on+2027-04-23+through+2027-04-29&curr=BRL&hl=pt-BR&gl=BR",
-      "preco": 1090.0,
-      "verificado": "2026-12-25T18:00:39+00:00",
-      "volta": "2027-04-29"
+      "ida": "2027-04-08",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+BEL+from+CNF+on+2027-04-08+through+2027-04-14&curr=BRL&hl=pt-BR&gl=BR",
+      "preco": 956.0,
+      "verificado": "2026-12-25T23:11:02+00:00",
+      "volta": "2027-04-14"
     },
     "BVB": {
       "confirmado": false,
@@ -44,19 +44,19 @@
     },
     "BYO": {
       "confirmado": false,
-      "ida": "2027-03-26",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+BYO+from+CNF+on+2027-03-26+through+2027-04-01&curr=BRL&hl=pt-BR&gl=BR",
-      "preco": 957.0,
-      "verificado": "2026-12-25T10:45:33+00:00",
-      "volta": "2027-04-01"
+      "ida": "2027-05-27",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+BYO+from+CNF+on+2027-05-27+through+2027-05-31&curr=BRL&hl=pt-BR&gl=BR",
+      "preco": 2107.0,
+      "verificado": "2026-12-25T23:08:09+00:00",
+      "volta": "2027-05-31"
     },
     "CGB": {
       "confirmado": false,
-      "ida": "2027-02-27",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+CGB+from+CNF+on+2027-02-27+through+2027-03-05&curr=BRL&hl=pt-BR&gl=BR",
-      "preco": 952.0,
-      "verificado": "2026-12-25T18:10:38+00:00",
-      "volta": "2027-03-05"
+      "ida": "2027-04-15",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+CGB+from+CNF+on+2027-04-15+through+2027-04-19&curr=BRL&hl=pt-BR&gl=BR",
+      "preco": 969.0,
+      "verificado": "2026-12-25T23:20:51+00:00",
+      "volta": "2027-04-19"
     },
     "CGR": {
       "confirmado": false,
@@ -68,19 +68,19 @@
     },
     "MCP": {
       "confirmado": false,
-      "ida": "2026-12-26",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+MCP+from+CNF+on+2026-12-26+through+2027-01-01&curr=BRL&hl=pt-BR&gl=BR",
-      "preco": 2922.0,
-      "verificado": "2026-12-25T18:02:54+00:00",
-      "volta": "2027-01-01"
+      "ida": "2027-02-25",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+MCP+from+CNF+on+2027-02-25+through+2027-03-03&curr=BRL&hl=pt-BR&gl=BR",
+      "preco": 1252.0,
+      "verificado": "2026-12-25T23:13:45+00:00",
+      "volta": "2027-03-03"
     },
     "PMW": {
       "confirmado": false,
-      "ida": "2027-02-26",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+PMW+from+CNF+on+2027-02-26+through+2027-03-02&curr=BRL&hl=pt-BR&gl=BR",
-      "preco": 922.0,
-      "verificado": "2026-12-25T10:35:28+00:00",
-      "volta": "2027-03-02"
+      "ida": "2027-02-24",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+PMW+from+CNF+on+2027-02-24+through+2027-03-01&curr=BRL&hl=pt-BR&gl=BR",
+      "preco": 912.0,
+      "verificado": "2026-12-25T22:58:52+00:00",
+      "volta": "2027-03-01"
     },
     "PVH": {
       "confirmado": false,
@@ -92,51 +92,51 @@
     },
     "RBR": {
       "confirmado": false,
-      "ida": "2027-04-10",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+RBR+from+CNF+on+2027-04-10+through+2027-04-15&curr=BRL&hl=pt-BR&gl=BR",
-      "preco": 2037.0,
-      "verificado": "2026-12-24T22:23:50+00:00",
-      "volta": "2027-04-15"
+      "ida": "2027-03-04",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+RBR+from+CNF+on+2027-03-04+through+2027-03-10&curr=BRL&hl=pt-BR&gl=BR",
+      "preco": 2343.0,
+      "verificado": "2026-12-25T23:16:29+00:00",
+      "volta": "2027-03-10"
     },
     "SCL": {
       "confirmado": false,
-      "ida": "2027-06-05",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+SCL+from+CNF+on+2027-06-05+through+2027-06-12&curr=BRL&hl=pt-BR&gl=BR",
-      "preco": 2091.0,
-      "verificado": "2026-12-24T22:09:47+00:00",
-      "volta": "2027-06-12"
+      "ida": "2027-01-07",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+SCL+from+CNF+on+2027-01-07+through+2027-01-12&curr=BRL&hl=pt-BR&gl=BR",
+      "preco": 2966.0,
+      "verificado": "2026-12-25T23:03:49+00:00",
+      "volta": "2027-01-12"
     },
     "SLZ": {
       "confirmado": false,
-      "ida": "2027-04-02",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+SLZ+from+CNF+on+2027-04-02+through+2027-04-08&curr=BRL&hl=pt-BR&gl=BR",
-      "preco": 1115.0,
-      "verificado": "2026-12-25T10:38:06+00:00",
-      "volta": "2027-04-08"
+      "ida": "2027-05-19",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+SLZ+from+CNF+on+2027-05-19+through+2027-05-24&curr=BRL&hl=pt-BR&gl=BR",
+      "preco": 1153.0,
+      "verificado": "2026-12-25T23:01:20+00:00",
+      "volta": "2027-05-24"
     },
     "THE": {
       "confirmado": false,
-      "ida": "2027-04-23",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+THE+from+CNF+on+2027-04-23+through+2027-04-27&curr=BRL&hl=pt-BR&gl=BR",
+      "ida": "2027-05-19",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+THE+from+CNF+on+2027-05-19+through+2027-05-23&curr=BRL&hl=pt-BR&gl=BR",
       "preco": 974.0,
-      "verificado": "2026-12-25T10:32:30+00:00",
-      "volta": "2027-04-27"
+      "verificado": "2026-12-25T22:56:23+00:00",
+      "volta": "2027-05-23"
     }
   },
   "ultimo_aviso_falha": "2026-12-24",
   "verificacoes": {
-    "BEL": "2026-12-25T18:00:39+00:00",
-    "BVB": "2026-12-25T17:45:10+00:00",
-    "BYO": "2026-12-25T17:58:17+00:00",
-    "CGB": "2026-12-25T18:10:38+00:00",
-    "CGR": "2026-12-25T17:56:04+00:00",
-    "MCP": "2026-12-25T18:02:54+00:00",
-    "PMW": "2026-12-25T17:49:40+00:00",
-    "PVH": "2026-12-25T18:07:44+00:00",
-    "RBR": "2026-12-25T18:05:12+00:00",
-    "SCL": "2026-12-25T17:53:55+00:00",
-    "SLZ": "2026-12-25T17:51:44+00:00",
-    "THE": "2026-12-25T17:47:29+00:00"
+    "BEL": "2026-12-25T23:11:02+00:00",
+    "BVB": "2026-12-25T22:53:53+00:00",
+    "BYO": "2026-12-25T23:08:09+00:00",
+    "CGB": "2026-12-25T23:20:51+00:00",
+    "CGR": "2026-12-25T23:05:55+00:00",
+    "MCP": "2026-12-25T23:13:45+00:00",
+    "PMW": "2026-12-25T22:58:52+00:00",
+    "PVH": "2026-12-25T23:18:40+00:00",
+    "RBR": "2026-12-25T23:16:29+00:00",
+    "SCL": "2026-12-25T23:03:49+00:00",
+    "SLZ": "2026-12-25T23:01:20+00:00",
+    "THE": "2026-12-25T22:56:23+00:00"
   },
   "versao": 3
 }
