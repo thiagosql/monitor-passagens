@@ -36,19 +36,19 @@
     },
     "BVB": {
       "confirmado": false,
-      "ida": "2027-05-07",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+BVB+from+CNF+on+2027-05-07+through+2027-05-11&curr=BRL&hl=pt-BR&gl=BR",
-      "preco": 1571.0,
-      "verificado": "2026-12-25T17:45:10+00:00",
-      "volta": "2027-05-11"
+      "ida": "2027-04-09",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+BVB+from+CNF+on+2027-04-09+through+2027-04-13&curr=BRL&hl=pt-BR&gl=BR",
+      "preco": 1345.0,
+      "verificado": "2026-12-26T20:54:05+00:00",
+      "volta": "2027-04-13"
     },
     "BYO": {
       "confirmado": false,
-      "ida": "2027-05-27",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+BYO+from+CNF+on+2027-05-27+through+2027-05-31&curr=BRL&hl=pt-BR&gl=BR",
-      "preco": 2107.0,
-      "verificado": "2026-12-25T23:08:09+00:00",
-      "volta": "2027-05-31"
+      "ida": "2027-04-10",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+BYO+from+CNF+on+2027-04-10+through+2027-04-15&curr=BRL&hl=pt-BR&gl=BR",
+      "preco": 2941.0,
+      "verificado": "2026-12-26T21:09:40+00:00",
+      "volta": "2027-04-15"
     },
     "CGB": {
       "confirmado": false,
@@ -60,11 +60,11 @@
     },
     "CGR": {
       "confirmado": false,
-      "ida": "2027-01-25",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+CGR+from+CNF+on+2027-01-25+through+2027-02-01&curr=BRL&hl=pt-BR&gl=BR",
-      "preco": 970.0,
-      "verificado": "2026-12-26T16:34:19+00:00",
-      "volta": "2027-02-01"
+      "ida": "2027-04-17",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+CGR+from+CNF+on+2027-04-17+through+2027-04-24&curr=BRL&hl=pt-BR&gl=BR",
+      "preco": 900.0,
+      "verificado": "2026-12-26T21:07:20+00:00",
+      "volta": "2027-04-24"
     },
     "MCP": {
       "confirmado": false,
@@ -76,11 +76,11 @@
     },
     "PMW": {
       "confirmado": false,
-      "ida": "2027-02-24",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+PMW+from+CNF+on+2027-02-24+through+2027-03-01&curr=BRL&hl=pt-BR&gl=BR",
-      "preco": 912.0,
-      "verificado": "2026-12-25T22:58:52+00:00",
-      "volta": "2027-03-01"
+      "ida": "2027-01-29",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+PMW+from+CNF+on+2027-01-29+through+2027-02-02&curr=BRL&hl=pt-BR&gl=BR",
+      "preco": 877.0,
+      "verificado": "2026-12-26T20:59:54+00:00",
+      "volta": "2027-02-02"
     },
     "PVH": {
       "confirmado": false,
@@ -108,35 +108,35 @@
     },
     "SLZ": {
       "confirmado": false,
-      "ida": "2027-05-19",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+SLZ+from+CNF+on+2027-05-19+through+2027-05-24&curr=BRL&hl=pt-BR&gl=BR",
-      "preco": 1153.0,
-      "verificado": "2026-12-25T23:01:20+00:00",
-      "volta": "2027-05-24"
+      "ida": "2027-01-29",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+SLZ+from+CNF+on+2027-01-29+through+2027-02-02&curr=BRL&hl=pt-BR&gl=BR",
+      "preco": 1013.0,
+      "verificado": "2026-12-26T21:02:28+00:00",
+      "volta": "2027-02-02"
     },
     "THE": {
       "confirmado": false,
-      "ida": "2027-05-19",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+THE+from+CNF+on+2027-05-19+through+2027-05-23&curr=BRL&hl=pt-BR&gl=BR",
+      "ida": "2027-06-18",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+THE+from+CNF+on+2027-06-18+through+2027-06-22&curr=BRL&hl=pt-BR&gl=BR",
       "preco": 974.0,
-      "verificado": "2026-12-25T22:56:23+00:00",
-      "volta": "2027-05-23"
+      "verificado": "2026-12-26T20:57:03+00:00",
+      "volta": "2027-06-22"
     }
   },
   "ultimo_aviso_falha": "2026-12-24",
   "verificacoes": {
-    "BEL": "2026-12-26T16:38:27+00:00",
-    "BVB": "2026-12-26T16:23:33+00:00",
-    "BYO": "2026-12-26T16:36:23+00:00",
-    "CGB": "2026-12-26T16:46:44+00:00",
-    "CGR": "2026-12-26T16:34:19+00:00",
-    "MCP": "2026-12-26T16:40:31+00:00",
-    "PMW": "2026-12-26T16:27:47+00:00",
-    "PVH": "2026-12-26T16:44:42+00:00",
-    "RBR": "2026-12-26T16:42:36+00:00",
-    "SCL": "2026-12-26T16:32:11+00:00",
-    "SLZ": "2026-12-26T16:30:03+00:00",
-    "THE": "2026-12-26T16:25:39+00:00"
+    "BEL": "2026-12-26T21:11:55+00:00",
+    "BVB": "2026-12-26T20:54:05+00:00",
+    "BYO": "2026-12-26T21:09:40+00:00",
+    "CGB": "2026-12-26T21:20:40+00:00",
+    "CGR": "2026-12-26T21:07:20+00:00",
+    "MCP": "2026-12-26T21:14:10+00:00",
+    "PMW": "2026-12-26T20:59:54+00:00",
+    "PVH": "2026-12-26T21:18:31+00:00",
+    "RBR": "2026-12-26T21:16:21+00:00",
+    "SCL": "2026-12-26T21:04:43+00:00",
+    "SLZ": "2026-12-26T21:02:28+00:00",
+    "THE": "2026-12-26T20:57:03+00:00"
   },
   "versao": 3
 }
