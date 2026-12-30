@@ -5,11 +5,11 @@
   "precos": {
     "BEL": {
       "confirmado": false,
-      "ida": "2027-05-01",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+BEL+from+CNF+on+2027-05-01+through+2027-05-07&curr=BRL&hl=pt-BR&gl=BR",
-      "preco": 956.0,
-      "verificado": "2026-12-28T06:44:19+00:00",
-      "volta": "2027-05-07"
+      "ida": "2027-03-06",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+BEL+from+CNF+on+2027-03-06+through+2027-03-13&curr=BRL&hl=pt-BR&gl=BR",
+      "preco": 864.0,
+      "verificado": "2026-12-29T23:51:33+00:00",
+      "volta": "2027-03-13"
     },
     "BVB": {
       "confirmado": false,
@@ -29,11 +29,11 @@
     },
     "CGB": {
       "confirmado": false,
-      "ida": "2027-03-27",
-      "link": "https://www.google.com/travel/flights?q=Flights+to+CGB+from+CNF+on+2027-03-27+through+2027-04-03&curr=BRL&hl=pt-BR&gl=BR",
-      "preco": 952.0,
-      "verificado": "2026-12-28T00:18:36+00:00",
-      "volta": "2027-04-03"
+      "ida": "2027-04-17",
+      "link": "https://www.google.com/travel/flights?q=Flights+to+CGB+from+CNF+on+2027-04-17+through+2027-04-24&curr=BRL&hl=pt-BR&gl=BR",
+      "preco": 908.0,
+      "verificado": "2026-12-30T00:00:14+00:00",
+      "volta": "2027-04-24"
     },
     "CGR": {
       "confirmado": false,
@@ -102,18 +102,18 @@
   },
   "ultimo_aviso_falha": "2026-12-24",
   "verificacoes": {
-    "BEL": "2026-12-29T18:15:07+00:00",
-    "BVB": "2026-12-29T18:00:27+00:00",
-    "BYO": "2026-12-29T18:12:54+00:00",
-    "CGB": "2026-12-29T18:25:06+00:00",
-    "CGR": "2026-12-29T18:10:48+00:00",
-    "MCP": "2026-12-29T18:17:53+00:00",
-    "PMW": "2026-12-29T18:04:35+00:00",
-    "PVH": "2026-12-29T18:23:03+00:00",
-    "RBR": "2026-12-29T18:20:48+00:00",
-    "SCL": "2026-12-29T18:08:44+00:00",
-    "SLZ": "2026-12-29T18:06:38+00:00",
-    "THE": "2026-12-29T18:02:31+00:00"
+    "BEL": "2026-12-29T23:51:33+00:00",
+    "BVB": "2026-12-29T23:36:33+00:00",
+    "BYO": "2026-12-29T23:49:04+00:00",
+    "CGB": "2026-12-30T00:00:14+00:00",
+    "CGR": "2026-12-29T23:47:02+00:00",
+    "MCP": "2026-12-29T23:53:43+00:00",
+    "PMW": "2026-12-29T23:40:47+00:00",
+    "PVH": "2026-12-29T23:57:57+00:00",
+    "RBR": "2026-12-29T23:55:53+00:00",
+    "SCL": "2026-12-29T23:44:59+00:00",
+    "SLZ": "2026-12-29T23:42:51+00:00",
+    "THE": "2026-12-29T23:38:40+00:00"
   },
   "versao": 3
 }
